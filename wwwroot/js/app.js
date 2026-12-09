@@ -40,6 +40,9 @@ function app() {
 
     importing: false,
     restoringDb: false,
+    dbFile: null,      // file books.db đang chờ áp dụng
+    dbPreview: null,   // { file, current }
+    dbResult: null,    // { file, after, matches, backupFile }
     importResult: null,
     selectedSeries: null,
     showVolumeMap: false,
@@ -321,30 +324,70 @@ function app() {
         if (file) await this.uploadFile(file);
     },
 
-    // ── Khôi phục từ file books.db ─────────────
-    async restoreDatabase(e) {
+    // ── Chuyển dữ liệu từ file books.db ────────
+    // Bước 1: chọn file -> xem trước số lượng (chưa thay đổi gì)
+    // Bước 2: bấm "Áp dụng" -> thay dữ liệu, rồi đối chiếu lại số lượng
+    dbRows(a, b) {
+        const labels = [['series', 'Bộ sách'], ['books', 'Tập sách'], ['categories', 'Thể loại'],
+                        ['preOrders', 'Pre-order'], ['wishLists', 'Wish list']];
+        return labels.map(([key, label]) => ({ key, label, a: a?.[key] ?? 0, b: b?.[key] ?? 0 }));
+    },
+
+    async postDbFile(path) {
+        const formData = new FormData();
+        formData.append('file', this.dbFile);
+        const res = await fetch(`${API}/database/${path}`, { method: 'POST', body: formData });
+        if (res.status === 401) {
+            location.href = '/login.html';
+            throw new Error('Chưa đăng nhập');
+        }
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+            throw new Error(data?.error || data?.title || `Lỗi HTTP ${res.status}`);
+        }
+        return data;
+    },
+
+    async previewDatabase(e) {
         const input = e.target;
         const file = input.files[0];
         input.value = '';
         if (!file) return;
-        if (!confirm(`Thay TOÀN BỘ dữ liệu trên app bằng file "${file.name}"?\n\nDữ liệu hiện tại sẽ được sao lưu trước khi thay.`)) return;
 
+        this.dbFile = file;
+        this.dbPreview = null;
+        this.dbResult = null;
         this.restoringDb = true;
-        const formData = new FormData();
-        formData.append('file', file);
         try {
-            const res = await fetch(`${API}/database/restore`, { method: 'POST', body: formData });
-            if (res.status === 401) {
-                location.href = '/login.html';
-                return;
-            }
-            const data = await res.json().catch(() => null);
-            if (!res.ok) {
-                throw new Error(data?.error || data?.title || `Lỗi HTTP ${res.status}`);
-            }
+            this.dbPreview = await this.postDbFile('preview');
+        } catch (err) {
+            this.dbFile = null;
+            this.showToast('Không đọc được file: ' + err.message, 'error', 8000);
+        } finally {
+            this.restoringDb = false;
+        }
+    },
+
+    cancelDatabaseRestore() {
+        this.dbFile = null;
+        this.dbPreview = null;
+        this.dbResult = null;
+    },
+
+    async applyDatabase() {
+        if (!this.dbFile) return;
+        this.restoringDb = true;
+        try {
+            this.dbResult = await this.postDbFile('restore');
+            this.dbPreview = null;
+            this.dbFile = null;
             await Promise.all([this.loadCategories(), this.loadSeries(), this.loadPreOrders(), this.loadWishList()]);
             this.loadDashboard();
-            this.showToast(`Đã áp dụng: ${data.seriesCount} bộ sách, ${data.bookCount} tập.`, 'success', 6000);
+            if (this.dbResult.matches) {
+                this.showToast('Đã áp dụng, số lượng khớp với file.', 'success', 6000);
+            } else {
+                this.showToast('Đã áp dụng nhưng số lượng KHÔNG khớp với file, hãy xem bảng đối chiếu.', 'warning', 10000);
+            }
         } catch (err) {
             this.showToast('Không áp dụng được: ' + err.message, 'error', 8000);
         } finally {

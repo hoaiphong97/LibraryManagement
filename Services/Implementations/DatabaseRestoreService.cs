@@ -26,24 +26,41 @@ namespace LibraryManagement.Services.Implementations
             _logger = logger;
         }
 
+        public async Task<DatabasePreviewDto> PreviewAsync(Stream upload, CancellationToken cancellationToken)
+        {
+            var livePath = GetLiveDatabasePath();
+            var tempPath = NewTempPath(livePath);
+            try
+            {
+                await SaveUploadAsync(upload, tempPath, cancellationToken);
+
+                DatabaseCountsDto fileCounts;
+                using (var source = Open(tempPath))
+                {
+                    fileCounts = ValidateAndCount(source);
+                }
+
+                return new DatabasePreviewDto { File = fileCounts, Current = CountLive(livePath) };
+            }
+            finally
+            {
+                DeleteTemp(tempPath);
+            }
+        }
+
         public async Task<DatabaseRestoreResultDto> RestoreAsync(Stream upload, CancellationToken cancellationToken)
         {
             var livePath = GetLiveDatabasePath();
             var directory = Path.GetDirectoryName(livePath)!;
-            var tempPath = Path.Combine(directory, $"upload-{Guid.NewGuid():N}.tmp");
+            var tempPath = NewTempPath(livePath);
 
             await Gate.WaitAsync(cancellationToken);
             try
             {
-                await using (var file = File.Create(tempPath))
-                {
-                    await upload.CopyToAsync(file, cancellationToken);
-                }
-
-                EnsureSqliteFile(tempPath);
+                await SaveUploadAsync(upload, tempPath, cancellationToken);
 
                 using var source = Open(tempPath);
-                var result = ValidateAndCount(source);
+                var fileCounts = ValidateAndCount(source);
 
                 var backupDirectory = Path.Combine(directory, "backups");
                 Directory.CreateDirectory(backupDirectory);
@@ -82,19 +99,76 @@ namespace LibraryManagement.Services.Implementations
 
                 PruneBackups(backupDirectory);
 
-                result.BackupFile = backupName;
-                _logger.LogInformation("Đã khôi phục database: {Series} bộ, {Books} tập. Bản cũ lưu tại {Backup}",
-                    result.SeriesCount, result.BookCount, backupName);
-                return result;
+                // Đếm lại trên database đang chạy để đối chiếu với file
+                var after = CountLive(livePath);
+                var matches = after.Series == fileCounts.Series
+                    && after.Books == fileCounts.Books
+                    && after.PreOrders == fileCounts.PreOrders
+                    && after.WishLists == fileCounts.WishLists;
+
+                _logger.LogInformation(
+                    "Đã khôi phục database: {Series} bộ, {Books} tập (khớp với file: {Matches}). Bản cũ lưu tại {Backup}",
+                    after.Series, after.Books, matches, backupName);
+
+                return new DatabaseRestoreResultDto
+                {
+                    File = fileCounts,
+                    After = after,
+                    Matches = matches,
+                    BackupFile = backupName
+                };
             }
             finally
             {
-                foreach (var suffix in new[] { "", "-wal", "-shm" })
-                {
-                    try { File.Delete(tempPath + suffix); } catch (IOException) { }
-                }
+                DeleteTemp(tempPath);
                 Gate.Release();
             }
+        }
+
+        private static string NewTempPath(string livePath) =>
+            Path.Combine(Path.GetDirectoryName(livePath)!, $"upload-{Guid.NewGuid():N}.tmp");
+
+        private static async Task SaveUploadAsync(Stream upload, string tempPath, CancellationToken cancellationToken)
+        {
+            await using (var file = File.Create(tempPath))
+            {
+                await upload.CopyToAsync(file, cancellationToken);
+            }
+            EnsureSqliteFile(tempPath);
+        }
+
+        private static void DeleteTemp(string tempPath)
+        {
+            foreach (var suffix in new[] { "", "-wal", "-shm" })
+            {
+                try { File.Delete(tempPath + suffix); } catch (IOException) { }
+            }
+        }
+
+        private static DatabaseCountsDto CountLive(string livePath)
+        {
+            using var live = Open(livePath);
+            return Count(live);
+        }
+
+        private static DatabaseCountsDto Count(SqliteConnection connection)
+        {
+            var tables = Column(connection, "SELECT name FROM sqlite_master WHERE type = 'table'");
+
+            // File từ bản app cũ có thể chưa có bảng PreOrders / WishLists
+            long CountOf(string table) =>
+                tables.Contains(table, StringComparer.OrdinalIgnoreCase)
+                    ? Convert.ToInt64(Scalar(connection, $"SELECT COUNT(*) FROM \"{table}\""))
+                    : 0;
+
+            return new DatabaseCountsDto
+            {
+                Series = CountOf("Series"),
+                Books = CountOf("Books"),
+                Categories = CountOf("Categories"),
+                PreOrders = CountOf("PreOrders"),
+                WishLists = CountOf("WishLists")
+            };
         }
 
         private string GetLiveDatabasePath()
@@ -124,7 +198,7 @@ namespace LibraryManagement.Services.Implementations
                 throw new BadRequestException("File không phải database SQLite. Hãy chọn đúng file books.db.");
         }
 
-        private DatabaseRestoreResultDto ValidateAndCount(SqliteConnection source)
+        private DatabaseCountsDto ValidateAndCount(SqliteConnection source)
         {
             try
             {
@@ -143,12 +217,7 @@ namespace LibraryManagement.Services.Implementations
                 if (unknown.Count > 0)
                     throw new BadRequestException("File books.db được tạo bởi bản app mới hơn bản đang chạy. Hãy cập nhật app trước.");
 
-                return new DatabaseRestoreResultDto
-                {
-                    SeriesCount = Convert.ToInt64(Scalar(source, "SELECT COUNT(*) FROM \"Series\"")),
-                    BookCount = Convert.ToInt64(Scalar(source, "SELECT COUNT(*) FROM \"Books\"")),
-                    CategoryCount = Convert.ToInt64(Scalar(source, "SELECT COUNT(*) FROM \"Categories\""))
-                };
+                return Count(source);
             }
             catch (SqliteException ex)
             {

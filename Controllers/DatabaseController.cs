@@ -16,6 +16,18 @@ namespace LibraryManagement.Controllers
             _restoreService = restoreService;
         }
 
+        /// <summary>Xem trước số lượng trong file books.db so với app, chưa thay đổi gì.</summary>
+        [HttpPost("preview")]
+        [RequestSizeLimit(50 * 1024 * 1024)] // 50MB
+        public async Task<ActionResult<DatabasePreviewDto>> Preview(IFormFile? file, CancellationToken cancellationToken)
+        {
+            if (file == null || file.Length == 0)
+                throw new BadRequestException("Vui lòng chọn file books.db");
+
+            await using var stream = file.OpenReadStream();
+            return Ok(await _restoreService.PreviewAsync(stream, cancellationToken));
+        }
+
         /// <summary>Thay toàn bộ dữ liệu bằng file books.db tải lên.</summary>
         [HttpPost("restore")]
         [RequestSizeLimit(50 * 1024 * 1024)] // 50MB
