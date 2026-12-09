@@ -1,0 +1,14 @@
+.git
+.vs
+.vscode
+.idea
+bin
+obj
+publish
+
+# Database local không được đi theo image; dữ liệu thật nằm trên volume
+*.db
+*.db-shm
+*.db-wal
+
+README.md

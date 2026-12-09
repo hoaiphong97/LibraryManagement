@@ -1,4 +1,5 @@
-﻿using LibraryManagement.Data;
+﻿using LibraryManagement.Auth;
+using LibraryManagement.Data;
 using LibraryManagement.Middleware;
 using LibraryManagement.Repositories.Implementations;
 using LibraryManagement.Repositories.Interfaces;
@@ -47,6 +48,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Đăng nhập một mật khẩu: chỉ bật khi có APP_PASSWORD (xem Auth/PasswordLogin.cs)
+var passwordLoginEnabled = builder.AddPasswordLogin();
+
 var app = builder.Build();
 
 // Configure middleware
@@ -60,8 +64,17 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseCors("AllowAll");
+if (passwordLoginEnabled)
+{
+    // Phải đứng trước UseStaticFiles để giao diện và API đều cần đăng nhập
+    app.UsePasswordLogin();
+}
 app.UseStaticFiles();
 app.MapControllers();
+if (passwordLoginEnabled)
+{
+    app.MapPasswordLogin();
+}
 app.MapFallbackToFile("index.html");
 // Auto migrate database
 using (var scope = app.Services.CreateScope())

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📚 Tủ Sách Của Kim Hà</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: #FFF1F9;
+            color: #4A4A6A;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 40px 32px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(249, 168, 212, .35);
+        }
+        .logo { font-size: 56px; margin-bottom: 8px; }
+        h1 { font-size: 24px; font-weight: 800; color: #F472B6; }
+        .sub { font-size: 14px; color: #C4B5FD; font-weight: 700; margin-bottom: 28px; }
+        label { display: block; text-align: left; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+        input {
+            width: 100%;
+            font: inherit;
+            font-size: 16px;
+            padding: 12px 16px;
+            border: 2px solid #FBCFE8;
+            border-radius: 14px;
+            outline: none;
+        }
+        input:focus { border-color: #F472B6; }
+        button {
+            width: 100%;
+            margin-top: 16px;
+            font: inherit;
+            font-weight: 800;
+            font-size: 16px;
+            color: #fff;
+            background: #F472B6;
+            border: none;
+            border-radius: 14px;
+            padding: 13px;
+            cursor: pointer;
+        }
+        button:hover { background: #EC4899; }
+        button:disabled { opacity: .6; cursor: default; }
+        .error { min-height: 20px; margin-top: 14px; font-size: 14px; font-weight: 700; color: #EF4444; }
+    </style>
+</head>
+<body>
+    <form class="card" id="loginForm">
+        <div class="logo">📚</div>
+        <h1>Tủ Sách</h1>
+        <p class="sub">Kim Hà</p>
+
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" autocomplete="current-password" autofocus required />
+        <button id="submit" type="submit">Mở tủ sách</button>
+        <p class="error" id="error" role="alert"></p>
+    </form>
+
+    <script>
+        const form = document.getElementById('loginForm');
+        const input = document.getElementById('password');
+        const button = document.getElementById('submit');
+        const error = document.getElementById('error');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            error.textContent = '';
+            button.disabled = true;
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: input.value })
+                });
+                if (res.ok) {
+                    location.href = '/';
+                    return;
+                }
+                error.textContent = res.status === 429
+                    ? 'Thử sai quá nhiều lần, vui lòng chờ vài phút.'
+                    : 'Sai mật khẩu, thử lại nhé.';
+                input.select();
+            } catch {
+                error.textContent = 'Không kết nối được, thử lại nhé.';
+            }
+            button.disabled = false;
+        });
+    </script>
+</body>
+</html>

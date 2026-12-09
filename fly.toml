@@ -1,0 +1,36 @@
+# Cấu hình Fly.io cho Tủ Sách Của Kim Hà
+# Mật khẩu đăng nhập KHÔNG đặt ở đây: tạo secret APP_PASSWORD trên Fly.
+
+app = "tusach-kimha"
+primary_region = "sin"   # Singapore, gần Việt Nam nhất
+
+[build]
+
+[env]
+  # Database và khoá cookie nằm trên volume để không mất khi deploy lại
+  ConnectionStrings__DefaultConnection = "Data Source=/data/books.db"
+  DataProtectionKeysPath = "/data/keys"
+
+[[mounts]]
+  source = "tusach_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Máy tự tắt khi không ai dùng và tự bật khi có người mở app
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/login.html"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

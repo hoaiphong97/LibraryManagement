@@ -2,6 +2,11 @@ const API = '/api';
 
 async function apiFetch(url, options = {}) {
     const res = await fetch(url, options);
+    if (res.status === 401) {
+        // Hết phiên đăng nhập -> quay về trang đăng nhập
+        location.href = '/login.html';
+        throw new Error('Chưa đăng nhập');
+    }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => null);
     if (!res.ok) {
@@ -326,6 +331,10 @@ function app() {
         formData.append('file', file);
         try {
             const res = await fetch(`${API}/import/excel`, { method: 'POST', body: formData });
+            if (res.status === 401) {
+                location.href = '/login.html';
+                return;
+            }
             const data = await res.json().catch(() => null);
             if (!res.ok) {
                 throw new Error(data?.error || data?.title || `Lỗi HTTP ${res.status}`);
