@@ -202,8 +202,10 @@
         .cat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(249,168,212,.3); }
         .cat-card.selected { outline: 3px solid #F9A8D4; }
 
+        /* Lưu ý: Tailwind CDN chèn CSS của nó SAU khối <style> này, nên các luật ở đây
+           phải có độ ưu tiên cao hơn một class đơn (thêm tiền tố body) mới thắng được. */
         /* ── Chiều cao theo vùng nhìn thật (thanh địa chỉ Safari co giãn) ── */
-        .app-shell { height: 100vh; height: 100dvh; }
+        body .app-shell { height: 100vh; height: 100dvh; }
 
         /* ── Thiết bị cảm ứng: bỏ hiệu ứng hover bị "dính" sau khi chạm ── */
         @media (hover: none) {
@@ -214,8 +216,8 @@
         /* ── Điện thoại (iPhone) ───────────────────────────────────── */
         @media (max-width: 767px) {
             /* Sidebar thành thanh điều hướng ở đáy màn hình */
-            .app-shell { flex-direction: column-reverse; }
-            .app-sidebar {
+            body .app-shell { flex-direction: column-reverse; }
+            body .app-sidebar {
                 width: 100%;
                 flex-direction: row;
                 gap: 0;
@@ -224,7 +226,7 @@
                 box-shadow: 0 -4px 18px rgba(249,168,212,.28);
             }
             .app-sidebar.sidebar-glow::after { display: none; }
-            .app-brand, .app-side-stat { display: none; }
+            body .app-brand, body .app-side-stat { display: none; }
             .app-sidebar nav { flex-direction: row; gap: 2px; width: 100%; }
             .app-sidebar nav button {
                 position: relative;
@@ -254,7 +256,7 @@
             }
 
             /* Nội dung chính */
-            .app-main {
+            body .app-main {
                 padding: calc(16px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left));
                 -webkit-overflow-scrolling: touch;
             }
@@ -271,10 +273,10 @@
             .app-main .flex-wrap > select { flex: 1 1 140px; min-width: 0; }
             .app-main .gap-6 { gap: 12px; }
             .app-main .mb-8 { margin-bottom: 20px; }
-            .stat-card { padding: 14px 10px; }
+            body .stat-card { padding: 14px 10px; }
             .app-main .p-8 { padding: 18px; }
             .app-main .p-6 { padding: 16px; }
-            .drop-zone { padding: 28px 16px; }
+            body .drop-zone { padding: 28px 16px; }
 
             /* Ô nhập >= 16px để Safari trên iPhone không tự phóng to khi chạm */
             input, select, textarea { font-size: 16px !important; }
