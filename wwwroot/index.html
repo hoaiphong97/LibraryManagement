@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF1F9" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tủ Sách" />
     <title>📚 Tủ Sách Của Kim Hà</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
@@ -198,6 +202,95 @@
         .cat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(249,168,212,.3); }
         .cat-card.selected { outline: 3px solid #F9A8D4; }
 
+        /* ── Chiều cao theo vùng nhìn thật (thanh địa chỉ Safari co giãn) ── */
+        .app-shell { height: 100vh; height: 100dvh; }
+
+        /* ── Thiết bị cảm ứng: bỏ hiệu ứng hover bị "dính" sau khi chạm ── */
+        @media (hover: none) {
+            .book-card:hover, .stat-card:hover, .cat-card:hover,
+            .vol-owned:hover, .vol-missing:hover { transform: none !important; }
+        }
+
+        /* ── Điện thoại (iPhone) ───────────────────────────────────── */
+        @media (max-width: 767px) {
+            /* Sidebar thành thanh điều hướng ở đáy màn hình */
+            .app-shell { flex-direction: column-reverse; }
+            .app-sidebar {
+                width: 100%;
+                flex-direction: row;
+                gap: 0;
+                overflow: visible;
+                padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+                box-shadow: 0 -4px 18px rgba(249,168,212,.28);
+            }
+            .app-sidebar.sidebar-glow::after { display: none; }
+            .app-brand, .app-side-stat { display: none; }
+            .app-sidebar nav { flex-direction: row; gap: 2px; width: 100%; }
+            .app-sidebar nav button {
+                position: relative;
+                flex: 1 1 0;
+                min-width: 0;
+                flex-direction: column;
+                justify-content: center;
+                gap: 2px;
+                padding: 6px 2px;
+                font-size: 20px;        /* cỡ biểu tượng */
+                line-height: 1.15;
+                text-align: center;
+            }
+            .app-sidebar nav button > span:first-of-type {
+                font-size: 10px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            /* Huy hiệu số lượng nằm ở góc biểu tượng */
+            .app-sidebar nav button > span.ml-auto {
+                position: absolute;
+                top: 2px;
+                right: calc(50% - 22px);
+                margin: 0;
+                padding: 2px 5px;
+                font-size: 10px;
+            }
+
+            /* Nội dung chính */
+            .app-main {
+                padding: calc(16px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left));
+                -webkit-overflow-scrolling: touch;
+            }
+            .app-main h2 { font-size: 1.5rem; line-height: 2rem; }
+            /* Nút ở đầu trang (Thêm bộ sách, Thêm thể loại...) gọn lại */
+            .app-main h2 ~ button, .app-main h2 ~ a,
+            .app-main div:has(> h2) ~ button {
+                padding: 8px 12px;
+                font-size: 13px;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            /* Hai ô lọc nằm cạnh nhau, chia đều chiều ngang */
+            .app-main .flex-wrap > select { flex: 1 1 140px; min-width: 0; }
+            .app-main .gap-6 { gap: 12px; }
+            .app-main .mb-8 { margin-bottom: 20px; }
+            .stat-card { padding: 14px 10px; }
+            .app-main .p-8 { padding: 18px; }
+            .app-main .p-6 { padding: 16px; }
+            .drop-zone { padding: 28px 16px; }
+
+            /* Ô nhập >= 16px để Safari trên iPhone không tự phóng to khi chạm */
+            input, select, textarea { font-size: 16px !important; }
+
+            /* Hộp thoại: gần hết chiều ngang, cuộn bên trong */
+            .fixed.inset-0 { padding: 10px; }
+            .fixed.inset-0 > div {
+                padding: 20px 16px;
+                max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Vùng chạm tối thiểu cho các nút biểu tượng nhỏ (✏️ 🗑️) */
+            .app-main button.p-1 { padding: 8px; }
+        }
+
         [x-cloak] { display: none !important; }
     </style>
 </head>
@@ -206,11 +299,11 @@
 <!-- ── Particle layer (always moving) ─────────────────────────────── -->
 <div id="particles" aria-hidden="true"></div>
 
-<div class="flex h-screen overflow-hidden relative z-10">
+<div class="app-shell flex h-screen overflow-hidden relative z-10">
 
     <!-- ── SIDEBAR ───────────────────────────────────────────────── -->
-    <aside class="sidebar-glow w-64 bg-white/90 backdrop-blur shadow-lg flex flex-col p-6 gap-4 flex-shrink-0 relative overflow-y-auto">
-        <div class="text-center mb-4">
+    <aside class="app-sidebar sidebar-glow w-64 bg-white/90 backdrop-blur shadow-lg flex flex-col p-6 gap-4 flex-shrink-0 relative overflow-y-auto">
+        <div class="app-brand text-center mb-4">
             <div class="text-4xl mb-2"><span class="logo-bob">📚</span></div>
             <h1 class="text-xl font-extrabold text-pink-400">Tủ Sách</h1>
             <p class="text-xs text-purple-300 font-semibold">Kim Hà</p>
@@ -253,14 +346,14 @@
                       x-text="pendingPreOrderCount"></span>
             </button>
         </nav>
-        <div class="mt-auto bg-gradient-to-br from-pink-50 to-purple-50 rounded-2xl p-4 text-center border border-pink-100">
+        <div class="app-side-stat mt-auto bg-gradient-to-br from-pink-50 to-purple-50 rounded-2xl p-4 text-center border border-pink-100">
             <p class="text-3xl font-extrabold text-pink-400 stat-pulse" x-text="stats.totalSeries"></p>
             <p class="text-xs text-purple-400 font-semibold">Tổng bộ sách</p>
         </div>
     </aside>
 
     <!-- ── MAIN CONTENT ──────────────────────────────────────────── -->
-    <main class="flex-1 overflow-y-auto p-8">
+    <main class="app-main flex-1 overflow-y-auto p-8">
 
         <!-- DASHBOARD ─────────────────────────────────────────────── -->
         <div x-show="currentPage==='dashboard'" class="fade-in">
