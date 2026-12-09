@@ -707,6 +707,23 @@
                     </button>
                 </div>
             </div>
+
+            <!-- Khôi phục từ file books.db -->
+            <div class="bg-white/90 backdrop-blur rounded-2xl p-8 shadow-sm max-w-xl mt-6">
+                <h3 class="text-xl font-extrabold text-purple-400 mb-2">🗄️ Chuyển dữ liệu từ máy tính (books.db)</h3>
+                <p class="text-sm text-gray-500 mb-2">
+                    Chọn file <code>books.db</code> trên máy để thay <strong>toàn bộ</strong> dữ liệu của app bằng dữ liệu trong file đó.
+                    Dữ liệu hiện tại được sao lưu tự động trước khi thay.
+                </p>
+                <p class="text-sm text-orange-500 mb-5">
+                    ⚠️ Hãy tắt app trên máy tính trước khi chọn file, để file chứa đủ thay đổi mới nhất.
+                </p>
+                <label class="inline-block cursor-pointer bg-gradient-to-r from-purple-400 to-pink-400 text-white px-8 py-3 rounded-xl font-bold hover:opacity-90 transition-opacity shadow-md"
+                       :class="restoringDb ? 'opacity-50 pointer-events-none' : ''">
+                    <span x-text="restoringDb ? '⏳ Đang áp dụng...' : 'Chọn file books.db'"></span>
+                    <input type="file" accept=".db" class="hidden" :disabled="restoringDb" @change="restoreDatabase($event)" />
+                </label>
+            </div>
         </div>
 
         <!-- PREORDER PAGE ──────────────────────────────────────────── -->

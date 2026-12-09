@@ -34,6 +34,7 @@ builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ISeriesService, SeriesService>();
 builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<IDatabaseRestoreService, DatabaseRestoreService>();
 builder.Services.AddScoped<IPreOrderService, PreOrderService>();
 builder.Services.AddScoped<IWishListService, WishListService>();
 

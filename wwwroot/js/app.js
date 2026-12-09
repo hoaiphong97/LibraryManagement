@@ -39,6 +39,7 @@ function app() {
     selectedCategory: null,
 
     importing: false,
+    restoringDb: false,
     importResult: null,
     selectedSeries: null,
     showVolumeMap: false,
@@ -318,6 +319,37 @@ function app() {
     async handleFileDrop(e) {
         const file = e.dataTransfer.files[0];
         if (file) await this.uploadFile(file);
+    },
+
+    // ── Khôi phục từ file books.db ─────────────
+    async restoreDatabase(e) {
+        const input = e.target;
+        const file = input.files[0];
+        input.value = '';
+        if (!file) return;
+        if (!confirm(`Thay TOÀN BỘ dữ liệu trên app bằng file "${file.name}"?\n\nDữ liệu hiện tại sẽ được sao lưu trước khi thay.`)) return;
+
+        this.restoringDb = true;
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+            const res = await fetch(`${API}/database/restore`, { method: 'POST', body: formData });
+            if (res.status === 401) {
+                location.href = '/login.html';
+                return;
+            }
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error(data?.error || data?.title || `Lỗi HTTP ${res.status}`);
+            }
+            await Promise.all([this.loadCategories(), this.loadSeries(), this.loadPreOrders(), this.loadWishList()]);
+            this.loadDashboard();
+            this.showToast(`Đã áp dụng: ${data.seriesCount} bộ sách, ${data.bookCount} tập.`, 'success', 6000);
+        } catch (err) {
+            this.showToast('Không áp dụng được: ' + err.message, 'error', 8000);
+        } finally {
+            this.restoringDb = false;
+        }
     },
 
     async uploadFile(file) {
