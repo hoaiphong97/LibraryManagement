@@ -24,6 +24,8 @@ function app() {
     seriesSearch: '',
     seriesStatusFilter: '',   // '' = tất cả, '0'=chưa đọc, '1'=đang đọc, '2'=đã đọc
     seriesCategoryFilter: '', // '' = tất cả, hoặc categoryId
+    seriesOngoingFilter: '',  // '' = tất cả, 'true' = đang xuất bản, 'false' = đã hoàn thành
+    seriesMissingFilter: false, // true = chỉ hiện bộ thiếu tập
 
     showCategoryModal: false,
     showSeriesModal: false,
@@ -40,6 +42,7 @@ function app() {
 
     preOrders: [],
     preOrderFilter: null,
+    preOrderPaymentFilter: null, // null = tất cả, false = đang cọc, true = đã full
     showPreOrderModal: false,
     editingPreOrder: {},
 
@@ -116,6 +119,13 @@ function app() {
             const catId = parseInt(this.seriesCategoryFilter);
             list = list.filter(s => s.categoryId === catId);
         }
+        if (this.seriesOngoingFilter !== '') {
+            const ongoing = this.seriesOngoingFilter === 'true';
+            list = list.filter(s => !!s.isOngoing === ongoing);
+        }
+        if (this.seriesMissingFilter) {
+            list = list.filter(s => s.missingVolumes && s.missingVolumes.length > 0);
+        }
         return list;
     },
 
@@ -129,8 +139,14 @@ function app() {
     },
 
     get filteredPreOrders() {
-        if (this.preOrderFilter === null) return this.preOrders;
-        return this.preOrders.filter(p => p.status === this.preOrderFilter);
+        let list = this.preOrders;
+        if (this.preOrderFilter !== null) {
+            list = list.filter(p => p.status === this.preOrderFilter);
+        }
+        if (this.preOrderPaymentFilter !== null) {
+            list = list.filter(p => !!p.isFullyPaid === this.preOrderPaymentFilter);
+        }
+        return list;
     },
 
     get pendingPreOrderCount() {
@@ -139,7 +155,7 @@ function app() {
 
     get selectedCategorySeries() {
         if (!this.selectedCategory) return [];
-        return this.seriesList.filter(s => s.categoryId === this.selectedCategory.id);
+        return this.seriesList.filter(s => Number(s.categoryId) === Number(this.selectedCategory.id));
     },
 
     // ── Dashboard ──────────────────────────────
@@ -205,6 +221,12 @@ function app() {
 
     selectCategory(cat) {
         this.selectedCategory = this.selectedCategory?.id === cat.id ? null : cat;
+        if (this.selectedCategory) {
+            this.$nextTick(() => {
+                document.getElementById('category-series-panel')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
     },
 
     // ── Series ─────────────────────────────────
@@ -229,6 +251,7 @@ function app() {
                 totalVolumes: 1,
                 notes: '',
                 isOngoing: false,
+                isDiscontinued: false,
                 ownedVolumeNumbers: [1],
                 categoryId: '',
                 readingStatus: 0
@@ -417,7 +440,7 @@ function app() {
     openPreOrderModal(po = null) {
         this.editingPreOrder = po
             ? { ...po, expectedDate: po.expectedDate ? po.expectedDate.substring(0, 10) : '' }
-            : { title: '', author: '', publisher: '', seriesId: '', volumeNumber: '', notes: '', expectedDate: '', status: 0 };
+            : { title: '', author: '', publisher: '', seriesId: '', volumeNumber: '', notes: '', expectedDate: '', status: 0, isFullyPaid: false };
         this.showPreOrderModal = true;
     },
 

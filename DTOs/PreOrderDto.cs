@@ -15,6 +15,7 @@ namespace LibraryManagement.DTOs
         public DateTime? ExpectedDate { get; set; }
         public PreOrderStatus Status { get; set; }
         public string StatusText { get; set; } = string.Empty;
+        public bool IsFullyPaid { get; set; }
         public int? BookId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
@@ -29,6 +30,7 @@ namespace LibraryManagement.DTOs
         public int? VolumeNumber { get; set; }
         public string? Notes { get; set; }
         public DateTime? ExpectedDate { get; set; }
+        public bool IsFullyPaid { get; set; } = false;
     }
 
     public class UpdatePreOrderDto
@@ -41,6 +43,7 @@ namespace LibraryManagement.DTOs
         public string? Notes { get; set; }
         public DateTime? ExpectedDate { get; set; }
         public PreOrderStatus Status { get; set; }
+        public bool IsFullyPaid { get; set; }
     }
 
     public class ShelvePreOrderDto

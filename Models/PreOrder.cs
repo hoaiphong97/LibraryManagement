@@ -11,6 +11,7 @@ namespace LibraryManagement.Models
         public string? Notes { get; set; }
         public DateTime? ExpectedDate { get; set; }
         public PreOrderStatus Status { get; set; } = PreOrderStatus.Pending;
+        public bool IsFullyPaid { get; set; } = false;
         public int? BookId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -18,8 +18,11 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 // Add SQLite Database
+// Dùng đường dẫn tuyệt đối cạnh file thực thi để không phụ thuộc thư mục làm việc
+// (tránh lỗi "unable to open database file" khi mở app từ Finder/bản publish).
+var dbPath = Path.Combine(AppContext.BaseDirectory, "books.db");
 builder.Services.AddDbContext<BookDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=books.db"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? $"Data Source={dbPath}"));
 
 // Register Repositories
 builder.Services.AddScoped<IBookRepository, BookRepository>();

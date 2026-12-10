@@ -271,25 +271,25 @@
 
             <!-- Stat cards -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <div class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center">
+                <div @click="currentPage='series'; seriesMissingFilter=false" class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center cursor-pointer">
                     <span class="sparkle text-lg absolute top-2 right-3" style="--delay:0s; --dur:1.8s">✨</span>
                     <div class="text-4xl mb-2">📚</div>
                     <p class="text-3xl font-extrabold text-pink-400" x-text="stats.totalSeries"></p>
                     <p class="text-sm text-gray-500">Bộ sách</p>
                 </div>
-                <div class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center">
+                <div @click="currentPage='series'; seriesMissingFilter=false" class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center cursor-pointer">
                     <span class="sparkle text-lg absolute top-2 right-3" style="--delay:.6s; --dur:2.2s">✨</span>
                     <div class="text-4xl mb-2">📖</div>
                     <p class="text-3xl font-extrabold text-blue-400" x-text="stats.totalVolumes"></p>
                     <p class="text-sm text-gray-500">Tập đang có</p>
                 </div>
-                <div class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center">
+                <div @click="currentPage='series'; seriesMissingFilter=true" class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center cursor-pointer">
                     <span class="sparkle text-lg absolute top-2 right-3" style="--delay:1.2s; --dur:1.5s">✨</span>
                     <div class="text-4xl mb-2">🛒</div>
                     <p class="text-3xl font-extrabold text-orange-400" x-text="stats.missingSeries"></p>
                     <p class="text-sm text-gray-500">Bộ còn thiếu</p>
                 </div>
-                <div class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center">
+                <div @click="currentPage='categories'" class="stat-card bg-white rounded-2xl p-6 shadow-sm text-center cursor-pointer">
                     <span class="sparkle text-lg absolute top-2 right-3" style="--delay:1.8s; --dur:2s">✨</span>
                     <div class="text-4xl mb-2">🏷️</div>
                     <p class="text-3xl font-extrabold text-purple-400" x-text="stats.totalCategories"></p>
@@ -353,6 +353,17 @@
                         <option :value="cat.id" x-text="cat.name"></option>
                     </template>
                 </select>
+                <select x-model="seriesOngoingFilter"
+                        class="border-2 border-teal-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-teal-400 bg-white/80 font-semibold text-sm">
+                    <option value="">📚 Tất cả tình trạng</option>
+                    <option value="true">📰 Đang xuất bản</option>
+                    <option value="false">✔️ Đã hoàn thành</option>
+                </select>
+                <button @click="seriesMissingFilter = !seriesMissingFilter"
+                        :class="seriesMissingFilter ? 'bg-red-400 text-white border-red-400' : 'bg-white/80 text-red-400 border-red-200 hover:bg-red-50'"
+                        class="border-2 rounded-xl px-4 py-2.5 font-semibold text-sm transition-colors">
+                    ⚠️ Chỉ hiện bộ thiếu tập
+                </button>
             </div>
 
             <!-- Result count -->
@@ -492,7 +503,7 @@
             </div>
 
             <!-- Series list for selected category -->
-            <div x-show="selectedCategory" class="fade-in bg-white/90 backdrop-blur rounded-2xl p-6 shadow-sm">
+            <div id="category-series-panel" x-show="selectedCategory" class="fade-in bg-white/90 backdrop-blur rounded-2xl p-6 shadow-sm scroll-mt-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-xl font-extrabold text-gray-700">
                         📦 Bộ sách thuộc: <span class="text-pink-400" x-text="selectedCategory?.name"></span>
@@ -525,6 +536,7 @@
                                     <td class="py-3 pr-4">
                                         <p class="font-bold text-gray-700" x-text="s.name"></p>
                                         <p class="text-xs text-gray-400" x-show="s.isOngoing">📰 Đang xuất bản</p>
+                                        <p class="text-xs text-gray-400" x-show="s.isDiscontinued">🚫 Ngừng xuất bản/bán</p>
                                     </td>
                                     <td class="py-3 pr-4 text-gray-500" x-text="s.author || '—'"></td>
                                     <td class="py-3 pr-4">
@@ -755,6 +767,25 @@
                 </button>
             </div>
 
+            <!-- Filter theo thanh toán -->
+            <div class="flex gap-2 mb-6 flex-wrap">
+                <button @click="preOrderPaymentFilter = null"
+                        :class="preOrderPaymentFilter === null ? 'bg-pink-400 text-white shadow-md' : 'bg-white text-pink-500 hover:bg-pink-50'"
+                        class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+                    💳 Tất cả
+                </button>
+                <button @click="preOrderPaymentFilter = false"
+                        :class="preOrderPaymentFilter === false ? 'bg-orange-400 text-white shadow-md' : 'bg-white text-orange-500 hover:bg-orange-50'"
+                        class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+                    🔖 Đang cọc
+                </button>
+                <button @click="preOrderPaymentFilter = true"
+                        :class="preOrderPaymentFilter === true ? 'bg-green-400 text-white shadow-md' : 'bg-white text-green-500 hover:bg-green-50'"
+                        class="px-4 py-2 rounded-xl font-semibold text-sm transition-all">
+                    💰 Đã full
+                </button>
+            </div>
+
             <!-- Empty state -->
             <div x-show="filteredPreOrders.length === 0" class="text-center py-20">
                 <div class="text-6xl mb-4">🛒</div>
@@ -773,12 +804,17 @@
                             <span class="text-xs font-bold px-3 py-1 rounded-full"
                                   :class="{
                                       'bg-purple-100 text-purple-600': po.status === 0,
+                                      'bg-green-100 text-green-600':   po.status === 1,
                                       'bg-gray-100 text-gray-500':    po.status === 2
                                   }">
                                 <span x-show="po.status === 0" class="inline-block animate-pulse">🕐</span>
+                                <span x-show="po.status === 1">✅</span>
                                 <span x-show="po.status === 2">❌</span>
                                 <span x-text="po.statusText"></span>
                             </span>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full"
+                                  :class="po.isFullyPaid ? 'bg-green-100 text-green-600' : 'bg-orange-100 text-orange-500'"
+                                  x-text="po.isFullyPaid ? '💰 Đã full' : '🔖 Đang cọc'"></span>
                             <div class="flex gap-1">
                                 <button @click="openPreOrderModal(po)"
                                         class="text-blue-400 hover:text-blue-600 p-1 hover:scale-110 transition-transform">✏️</button>
@@ -914,6 +950,11 @@
                 <span class="text-sm font-semibold text-gray-600">📰 Bộ này vẫn đang xuất bản tập mới</span>
             </label>
 
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" x-model="editingSeries.isDiscontinued" class="w-5 h-5 accent-gray-400" />
+                <span class="text-sm font-semibold text-gray-600">🚫 Đã ngừng xuất bản / ngừng bán</span>
+            </label>
+
             <!-- Chọn tập đã có (chỉ khi tạo mới) -->
             <div x-show="!editingSeries?.id && editingSeries.totalVolumes > 0">
                 <label class="block text-sm font-bold text-gray-600 mb-2">
@@ -990,6 +1031,8 @@
                           x-text="`⚠️ Thiếu ${selectedSeries.missingVolumes?.length} tập`"></span>
                     <span x-show="selectedSeries.isOngoing"
                           class="bg-blue-100 text-blue-500 px-3 py-1 rounded-full font-bold text-sm">📰 Đang xuất bản</span>
+                    <span x-show="selectedSeries.isDiscontinued"
+                          class="bg-gray-200 text-gray-500 px-3 py-1 rounded-full font-bold text-sm">🚫 Ngừng xuất bản/bán</span>
                 </div>
 
                 <!-- 📚 Kệ sách ─────────────────────────── -->
@@ -1098,6 +1141,11 @@
                       placeholder="Ghi chú (VD: Pre-order ở NXB Kim Đồng, tặng kèm bookmark...)"
                       class="w-full border-2 border-purple-100 rounded-xl px-4 py-3 focus:outline-none focus:border-purple-300"></textarea>
 
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" x-model="editingPreOrder.isFullyPaid" class="w-5 h-5 accent-green-400" />
+                <span class="text-sm font-semibold text-gray-600">💰 Đã thanh toán full</span>
+            </label>
+
             <template x-if="editingPreOrder.id">
                 <div>
                     <label class="block text-xs font-bold text-gray-500 mb-1">Trạng thái</label>
@@ -1190,6 +1238,6 @@
     </template>
 </div>
 
-<script src="/js/app.js"></script>
+<script src="/js/app.js?v=202607101200"></script>
 </body>
 </html>

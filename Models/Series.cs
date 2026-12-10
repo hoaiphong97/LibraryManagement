@@ -10,6 +10,7 @@ namespace LibraryManagement.Models
         public string? Author { get; set; }
         public string? Publisher { get; set; }
         public bool IsOngoing { get; set; } = false;
+        public bool IsDiscontinued { get; set; } = false;
         public int? CategoryId { get; set; }
         public ReadingStatus ReadingStatus { get; set; } = ReadingStatus.NotStarted;
 

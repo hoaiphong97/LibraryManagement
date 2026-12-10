@@ -80,11 +80,20 @@ namespace LibraryManagement.Services.Implementations
             if (category == null)
                 throw new NotFoundException($"Không tìm thấy thể loại với ID {id}");
 
-            if (await _categoryRepository.HasSeriesAsync(id))
-                throw new BadRequestException("Không thể xóa thể loại đang có bộ sách. Hãy chuyển các bộ sách sang thể loại khác trước.");
-
             if (await _categoryRepository.HasSubCategoriesAsync(id))
                 throw new BadRequestException("Không thể xóa thể loại đang có thể loại con");
+
+            // Chỉ chặn khi thể loại thực sự chứa sách (khớp với số bộ hiển thị trên UI).
+            // Các bộ sách "rỗng" (chưa có tập nào) sẽ tự động được gỡ liên kết nhờ FK SetNull.
+            if (await _categoryRepository.HasBooksAsync(id))
+                throw new BadRequestException("Không thể xóa thể loại đang có sách. Hãy chuyển sách sang thể loại khác trước.");
+
+            // Gỡ self-reference của seed data (ParentId == Id) để tránh lỗi khóa ngoại Restrict khi xóa.
+            if (category.ParentId == category.Id)
+            {
+                category.ParentId = null;
+                await _categoryRepository.UpdateAsync(category);
+            }
 
             await _categoryRepository.DeleteAsync(category);
         }

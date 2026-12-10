@@ -166,6 +166,9 @@ namespace LibraryManagement.Migrations
                     b.Property<DateTime?>("ExpectedDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsFullyPaid")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
@@ -211,6 +214,9 @@ namespace LibraryManagement.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDiscontinued")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsOngoing")
                         .HasColumnType("INTEGER");
