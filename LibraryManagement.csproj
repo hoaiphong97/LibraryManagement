@@ -18,4 +18,11 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
+  <!-- Copy database hiện có sang thư mục output/publish để giữ nguyên dữ liệu -->
+  <ItemGroup Condition="Exists('books.db')">
+    <None Update="books.db">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

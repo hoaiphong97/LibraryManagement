@@ -12,6 +12,7 @@ namespace LibraryManagement.DTOs
         public string? Author { get; set; }
         public string? Publisher { get; set; }
         public bool IsOngoing { get; set; }
+        public bool IsDiscontinued { get; set; }
         public int? CategoryId { get; set; }
         public string? CategoryName { get; set; }
         public int CurrentVolumes { get; set; }
@@ -47,6 +48,7 @@ namespace LibraryManagement.DTOs
         public string? Author { get; set; }
         public string? Publisher { get; set; }
         public bool IsOngoing { get; set; } = false;
+        public bool IsDiscontinued { get; set; } = false;
         public int CategoryId { get; set; }
         public ReadingStatus ReadingStatus { get; set; } = ReadingStatus.NotStarted;
         public List<int> OwnedVolumeNumbers { get; set; } = new();
@@ -61,6 +63,7 @@ namespace LibraryManagement.DTOs
         public string? Author { get; set; }
         public string? Publisher { get; set; }
         public bool IsOngoing { get; set; }
+        public bool IsDiscontinued { get; set; }
         public int? CategoryId { get; set; }
         public ReadingStatus ReadingStatus { get; set; } = ReadingStatus.NotStarted;
     }
