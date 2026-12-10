@@ -392,6 +392,73 @@
                 </div>
             </div>
 
+            <!-- Thống kê mua / đọc / chi tiêu -->
+            <div class="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm mb-8">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                    <h3 class="text-lg font-extrabold text-gray-700">📊 Thống kê năm <span x-text="yearStats?.year || ''"></span></h3>
+                    <select x-model="statsYear" @change="loadYearStats()" x-show="(yearStats?.availableYears?.length || 0) > 1"
+                            class="border-2 border-pink-200 rounded-xl px-3 py-1.5 bg-white font-semibold text-sm focus:outline-none focus:border-pink-400">
+                        <template x-for="y in (yearStats?.availableYears || [])" :key="y">
+                            <option :value="y" x-text="y" :selected="y === yearStats?.year"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <template x-if="yearStats">
+                    <div>
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+                            <template x-for="card in statCards" :key="card.key">
+                                <div class="rounded-2xl p-4 border" :class="card.cls">
+                                    <p class="text-xs font-bold text-gray-500 mb-1" x-text="card.label"></p>
+                                    <p class="text-2xl font-extrabold" :class="card.valueCls" x-text="card.value"></p>
+                                    <p class="text-xs text-gray-500 mt-1" x-show="card.detail" x-text="card.detail"></p>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm whitespace-nowrap">
+                                <thead>
+                                    <tr class="text-gray-500 border-b text-right">
+                                        <th class="py-2 pr-3 font-bold text-left">Tháng</th>
+                                        <th class="py-2 px-2 font-bold">Sách mua</th>
+                                        <th class="py-2 px-2 font-bold">Truyện mua</th>
+                                        <th class="py-2 px-2 font-bold">Sách đọc</th>
+                                        <th class="py-2 px-2 font-bold">Truyện đọc</th>
+                                        <th class="py-2 pl-2 font-bold">Tiền chi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="m in yearStats.months" :key="m.month">
+                                        <tr class="border-b border-gray-100 text-right"
+                                            :class="m.month === yearStats.currentMonth ? 'bg-pink-50 font-bold' : ''">
+                                            <td class="py-2 pr-3 text-left text-gray-600" x-text="'Tháng ' + m.month"></td>
+                                            <td class="py-2 px-2" x-text="m.booksBought || '·'"></td>
+                                            <td class="py-2 px-2" x-text="m.comicsBought || '·'"></td>
+                                            <td class="py-2 px-2" x-text="m.booksRead || '·'"></td>
+                                            <td class="py-2 px-2" x-text="m.comicsRead || '·'"></td>
+                                            <td class="py-2 pl-2" x-text="m.spent ? formatMoney(m.spent) : '·'"></td>
+                                        </tr>
+                                    </template>
+                                    <tr class="text-right font-extrabold text-gray-700">
+                                        <td class="py-2 pr-3 text-left">Cả năm</td>
+                                        <td class="py-2 px-2" x-text="yearStats.total.booksBought"></td>
+                                        <td class="py-2 px-2" x-text="yearStats.total.comicsBought"></td>
+                                        <td class="py-2 px-2" x-text="yearStats.total.booksRead"></td>
+                                        <td class="py-2 px-2" x-text="yearStats.total.comicsRead"></td>
+                                        <td class="py-2 pl-2" x-text="formatMoney(yearStats.total.spent)"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-3">
+                            Đếm theo tập. Sách mua tính từ ngày thêm tập vào app; sách đọc tính từ ngày đánh dấu bộ "Đã đọc".
+                            Các tập và bộ đã có từ trước khi có thống kê này không được tính.
+                        </p>
+                    </div>
+                </template>
+            </div>
+
             <div class="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm">
                 <h3 class="text-lg font-extrabold text-gray-700 mb-4">📌 Bộ sách thêm gần đây</h3>
                 <div x-show="recentSeries.length === 0" class="text-center py-8 text-gray-400">
@@ -453,6 +520,7 @@
                     <option value="">📚 Tất cả tình trạng</option>
                     <option value="true">📰 Đang xuất bản</option>
                     <option value="false">✔️ Đã hoàn thành</option>
+                    <option value="discontinued">🚫 Ngừng mua</option>
                 </select>
                 <button @click="seriesMissingFilter = !seriesMissingFilter"
                         :class="seriesMissingFilter ? 'bg-red-400 text-white border-red-400' : 'bg-white/80 text-red-400 border-red-200 hover:bg-red-50'"
@@ -488,6 +556,8 @@
                             <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
                                   :class="readingStatusClass(s.readingStatus)"
                                   x-text="readingStatusEmoji(s.readingStatus) + ' ' + readingStatusLabel(s.readingStatus)"></span>
+                            <span x-show="s.isDiscontinued"
+                                  class="text-xs bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-semibold">🚫 Ngừng mua</span>
                         </div>
 
                         <!-- Mini book-spine shelf preview -->
@@ -1077,6 +1147,10 @@
                    class="w-full border-2 border-blue-200 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-400" />
             <textarea x-model="editingCategory.description" rows="3" placeholder="Mô tả..."
                       class="w-full border-2 border-blue-100 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-300"></textarea>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" x-model="editingCategory.isComic" class="w-5 h-5 accent-blue-400" />
+                <span class="text-sm font-semibold text-gray-600">🎨 Đây là thể loại truyện tranh (thống kê tách riêng với sách)</span>
+            </label>
         </div>
         <div class="flex gap-3 mt-6">
             <button @click="saveCategory()" class="flex-1 bg-gradient-to-r from-blue-400 to-purple-400 text-white py-3 rounded-xl font-bold hover:opacity-90 transition-opacity">💾 Lưu</button>
@@ -1138,8 +1212,16 @@
 
             <label class="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" x-model="editingSeries.isDiscontinued" class="w-5 h-5 accent-gray-400" />
-                <span class="text-sm font-semibold text-gray-600">🚫 Đã ngừng xuất bản / ngừng bán</span>
+                <span class="text-sm font-semibold text-gray-600">🚫 Ngừng mua (đã ngừng xuất bản / ngừng bán)</span>
             </label>
+
+            <!-- Giá tiền (chỉ khi tạo mới) -->
+            <div x-show="!editingSeries?.id">
+                <label class="block text-sm font-bold text-gray-600 mb-2">💰 Số tiền đã chi cho các tập đã có (đ)</label>
+                <input x-model="editingSeries.price" type="number" min="0" step="1000" inputmode="numeric" placeholder="VD: 250000 (bỏ trống nếu không ghi)"
+                       class="w-full border-2 border-green-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-400" />
+                <p class="text-xs text-gray-400 mt-1">Được cộng vào tiền chi của tháng này.</p>
+            </div>
 
             <!-- Chọn tập đã có (chỉ khi tạo mới) -->
             <div x-show="!editingSeries?.id && editingSeries.totalVolumes > 0">
@@ -1237,7 +1319,15 @@
                         </button>
                     </template>
                 </div>
-                <p class="text-xs text-gray-400 text-center mb-5">💡 Nhấn vào gáy sách để đánh dấu đã có / chưa có</p>
+                <p class="text-xs text-gray-400 text-center mb-3">💡 Nhấn vào gáy sách để đánh dấu đã có / chưa có</p>
+
+                <!-- Giá tiền cho tập thêm mới -->
+                <div class="flex flex-wrap items-center gap-2 mb-5 p-3 bg-green-50 rounded-xl">
+                    <label for="volumePrice" class="text-sm font-bold text-green-700">💰 Giá tiền tập thêm mới (đ)</label>
+                    <input id="volumePrice" x-model="volumePrice" type="number" min="0" step="1000" inputmode="numeric" placeholder="VD: 45000"
+                           class="flex-1 min-w-[120px] border-2 border-green-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-400 bg-white" />
+                    <p class="w-full text-xs text-gray-500">Nhập giá rồi nhấn vào tập muốn thêm: số tiền được cộng vào tiền chi của tháng này. Bỏ trống nếu không ghi.</p>
+                </div>
 
                 <!-- Legend -->
                 <div class="flex gap-6 text-sm mb-5">
@@ -1424,6 +1514,6 @@
     </template>
 </div>
 
-<script src="/js/app.js?v=202607101200"></script>
+<script src="/js/app.js?v=202612101500"></script>
 </body>
 </html>

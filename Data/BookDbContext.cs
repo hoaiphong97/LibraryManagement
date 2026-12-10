@@ -16,6 +16,7 @@ namespace LibraryManagement.Data
         public DbSet<Series> Series { get; set; }
         public DbSet<PreOrder> PreOrders { get; set; }
         public DbSet<WishList> WishLists { get; set; }
+        public DbSet<Expense> Expenses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -55,6 +56,19 @@ namespace LibraryManagement.Data
                 .WithMany()
                 .HasForeignKey(w => w.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Expense → Series / Book (xoá bộ hoặc tập thì khoản chi đi theo)
+            modelBuilder.Entity<Expense>()
+                .HasOne(e => e.Series)
+                .WithMany()
+                .HasForeignKey(e => e.SeriesId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Expense>()
+                .HasOne(e => e.Book)
+                .WithMany()
+                .HasForeignKey(e => e.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Seed data cho Categories (phân cấp)
             modelBuilder.Entity<Category>().HasData(

@@ -40,6 +40,7 @@ builder.Services.AddScoped<IImportService, ImportService>();
 builder.Services.AddScoped<IDatabaseRestoreService, DatabaseRestoreService>();
 builder.Services.AddScoped<IPreOrderService, PreOrderService>();
 builder.Services.AddScoped<IWishListService, WishListService>();
+builder.Services.AddScoped<IStatsService, StatsService>();
 
 // Enable CORS
 builder.Services.AddCors(options =>

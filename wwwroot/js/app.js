@@ -29,7 +29,7 @@ function app() {
     seriesSearch: '',
     seriesStatusFilter: '',   // '' = tất cả, '0'=chưa đọc, '1'=đang đọc, '2'=đã đọc
     seriesCategoryFilter: '', // '' = tất cả, hoặc categoryId
-    seriesOngoingFilter: '',  // '' = tất cả, 'true' = đang xuất bản, 'false' = đã hoàn thành
+    seriesOngoingFilter: '',  // '' = tất cả, 'true' = đang xuất bản, 'false' = đã hoàn thành, 'discontinued' = ngừng mua
     seriesMissingFilter: false, // true = chỉ hiện bộ thiếu tập
 
     showCategoryModal: false,
@@ -48,6 +48,11 @@ function app() {
     importResult: null,
     selectedSeries: null,
     showVolumeMap: false,
+    volumePrice: '',   // giá tiền cho tập thêm mới trong kệ sách
+
+    // Thống kê mua / đọc / chi tiêu theo năm
+    yearStats: null,
+    statsYear: '',
 
     preOrders: [],
     preOrderFilter: null,
@@ -128,7 +133,9 @@ function app() {
             const catId = parseInt(this.seriesCategoryFilter);
             list = list.filter(s => s.categoryId === catId);
         }
-        if (this.seriesOngoingFilter !== '') {
+        if (this.seriesOngoingFilter === 'discontinued') {
+            list = list.filter(s => !!s.isDiscontinued);
+        } else if (this.seriesOngoingFilter !== '') {
             const ongoing = this.seriesOngoingFilter === 'true';
             list = list.filter(s => !!s.isOngoing === ongoing);
         }
@@ -174,6 +181,51 @@ function app() {
         this.stats.missingSeries   = this.seriesList.filter(s => s.missingVolumes && s.missingVolumes.length > 0).length;
         this.stats.totalCategories = this.categories.length;
         this.recentSeries = [...this.seriesList].sort((a, b) => b.id - a.id).slice(0, 6);
+        this.loadYearStats();
+    },
+
+    // ── Thống kê năm ───────────────────────────
+    async loadYearStats() {
+        try {
+            const query = this.statsYear ? `?year=${this.statsYear}` : '';
+            this.yearStats = await apiFetch(`${API}/stats${query}`);
+            this.statsYear = String(this.yearStats.year);
+        } catch (e) {
+            this.showToast('Lỗi tải thống kê: ' + e.message, 'error');
+        }
+    },
+
+    formatMoney(amount) {
+        return Number(amount || 0).toLocaleString('vi-VN') + ' đ';
+    },
+
+    // Chuyển ô nhập giá tiền thành số nguyên hoặc null (bỏ trống / không hợp lệ)
+    parsePrice(value) {
+        if (value === '' || value === null || value === undefined) return null;
+        const n = Math.round(Number(value));
+        return Number.isFinite(n) && n > 0 ? n : null;
+    },
+
+    get statCards() {
+        const st = this.yearStats;
+        if (!st) return [];
+        const m = st.months.find(x => x.month === st.currentMonth);
+        const t = st.total;
+        const split = p => `Sách ${p[0]} · Truyện tranh ${p[1]}`;
+        const cards = [];
+        if (m) {
+            cards.push(
+                { key: 'bm', label: `🛍️ Mua trong tháng ${m.month}`, value: m.booksBought + m.comicsBought, detail: split([m.booksBought, m.comicsBought]), cls: 'bg-pink-50 border-pink-100', valueCls: 'text-pink-500' },
+                { key: 'rm', label: `📖 Đọc trong tháng ${m.month}`, value: m.booksRead + m.comicsRead, detail: split([m.booksRead, m.comicsRead]), cls: 'bg-blue-50 border-blue-100', valueCls: 'text-blue-500' },
+                { key: 'sm', label: `💰 Chi trong tháng ${m.month}`, value: this.formatMoney(m.spent), detail: '', cls: 'bg-green-50 border-green-100', valueCls: 'text-green-600' }
+            );
+        }
+        cards.push(
+            { key: 'by', label: `🛍️ Mua trong năm ${st.year}`, value: t.booksBought + t.comicsBought, detail: split([t.booksBought, t.comicsBought]), cls: 'bg-pink-50 border-pink-100', valueCls: 'text-pink-500' },
+            { key: 'ry', label: `📖 Đọc trong năm ${st.year}`, value: t.booksRead + t.comicsRead, detail: split([t.booksRead, t.comicsRead]), cls: 'bg-blue-50 border-blue-100', valueCls: 'text-blue-500' },
+            { key: 'sy', label: `💰 Chi trong năm ${st.year}`, value: this.formatMoney(t.spent), detail: '', cls: 'bg-green-50 border-green-100', valueCls: 'text-green-600' }
+        );
+        return cards;
     },
 
     // ── Categories ─────────────────────────────
@@ -250,6 +302,7 @@ function app() {
 
     openVolumeMap(s) {
         this.selectedSeries = { ...s };
+        this.volumePrice = '';
         this.showVolumeMap = true;
     },
 
@@ -263,7 +316,8 @@ function app() {
                 isDiscontinued: false,
                 ownedVolumeNumbers: [1],
                 categoryId: '',
-                readingStatus: 0
+                readingStatus: 0,
+                price: ''
               };
         this.showSeriesModal = true;
     },
@@ -282,7 +336,7 @@ function app() {
             await apiFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(this.editingSeries)
+                body: JSON.stringify({ ...this.editingSeries, price: this.parsePrice(this.editingSeries.price) })
             });
             this.showSeriesModal = false;
             await this.loadSeries();
@@ -478,14 +532,20 @@ function app() {
 
     // ── Volume Map ──────────────────────────────
     async toggleVolumeInSeries(volumeNumber) {
+        // Giá tiền chỉ được ghi khi thêm tập (chưa có -> đã có)
+        const adding = !(this.selectedSeries.ownedVolumes || []).includes(volumeNumber);
+        const price = this.parsePrice(this.volumePrice);
         try {
             await apiFetch(`${API}/series/${this.selectedSeries.id}/toggle-volume`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ volumeNumber, edition: 0 })
+                body: JSON.stringify({ volumeNumber, edition: 0, price: adding ? price : null })
             });
             await this.loadSeries();
             this.loadDashboard();
+            if (adding && price) {
+                this.showToast(`Đã thêm tập ${volumeNumber}, ghi ${this.formatMoney(price)} vào tiền chi tháng này.`);
+            }
             this.selectedSeries = this.seriesList.find(s => s.id === this.selectedSeries.id) || this.selectedSeries;
         } catch (e) {
             this.showToast('Lỗi cập nhật tập: ' + e.message, 'error');

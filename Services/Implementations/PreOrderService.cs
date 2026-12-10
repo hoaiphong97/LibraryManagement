@@ -122,6 +122,7 @@ namespace LibraryManagement.Services.Implementations
                 Edition = dto.Edition,
                 ReadingStatus = ReadingStatus.NotStarted,
                 Notes = preOrder.Notes,
+                PurchaseDate = DateTime.UtcNow,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

@@ -90,6 +90,9 @@ namespace LibraryManagement.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsComic")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -107,45 +110,79 @@ namespace LibraryManagement.Migrations
                         new
                         {
                             Id = 1,
+                            IsComic = false,
                             Name = "DAM MY",
                             ParentId = 1
                         },
                         new
                         {
                             Id = 2,
+                            IsComic = false,
                             Name = "NGON TINH",
                             ParentId = 2
                         },
                         new
                         {
                             Id = 3,
+                            IsComic = false,
                             Name = "VAN HOC VIET NAM",
                             ParentId = 3
                         },
                         new
                         {
                             Id = 4,
+                            IsComic = false,
                             Name = "VAN HOC CHAU A",
                             ParentId = 4
                         },
                         new
                         {
                             Id = 5,
+                            IsComic = false,
                             Name = "VAN HOC NUOC NGOAI",
                             ParentId = 5
                         },
                         new
                         {
                             Id = 6,
+                            IsComic = false,
                             Name = "SACH NGOAI VAN",
                             ParentId = 6
                         },
                         new
                         {
                             Id = 7,
+                            IsComic = false,
                             Name = "TRUYEN TRANH",
                             ParentId = 7
                         });
+                });
+
+            modelBuilder.Entity("LibraryManagement.Models.Expense", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BookId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SeriesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SpentAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("SeriesId");
+
+                    b.ToTable("Expenses");
                 });
 
             modelBuilder.Entity("LibraryManagement.Models.PreOrder", b =>
@@ -211,6 +248,9 @@ namespace LibraryManagement.Migrations
 
                     b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
@@ -306,6 +346,23 @@ namespace LibraryManagement.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ParentCategory");
+                });
+
+            modelBuilder.Entity("LibraryManagement.Models.Expense", b =>
+                {
+                    b.HasOne("LibraryManagement.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("LibraryManagement.Models.Series", "Series")
+                        .WithMany()
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Book");
+
+                    b.Navigation("Series");
                 });
 
             modelBuilder.Entity("LibraryManagement.Models.PreOrder", b =>

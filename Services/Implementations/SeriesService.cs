@@ -1,4 +1,5 @@
 using AutoMapper;
+using LibraryManagement.Data;
 using LibraryManagement.DTOs;
 using LibraryManagement.Exceptions;
 using LibraryManagement.Models;
@@ -12,9 +13,11 @@ namespace LibraryManagement.Services.Implementations
         private readonly ISeriesRepository _seriesRepository;
         private readonly IBookRepository _bookRepository;
         private readonly IMapper _mapper;
+        private readonly BookDbContext _context;
 
-        public SeriesService(ISeriesRepository seriesRepository, IBookRepository bookRepository, IMapper mapper)
+        public SeriesService(ISeriesRepository seriesRepository, IBookRepository bookRepository, IMapper mapper, BookDbContext context)
         {
+            _context = context;
             _seriesRepository = seriesRepository;
             _bookRepository = bookRepository;
             _mapper = mapper;
@@ -44,7 +47,13 @@ namespace LibraryManagement.Services.Implementations
             if (dto.OwnedVolumeNumbers.Any(v => v < 1 || v > dto.TotalVolumes))
                 throw new BadRequestException($"Số tập đã có phải từ 1 đến {dto.TotalVolumes}");
 
+            if (dto.Price is < 0)
+                throw new BadRequestException("Giá tiền không được âm");
+
+            var now = DateTime.UtcNow;
             var series = _mapper.Map<Series>(dto);
+            if (series.ReadingStatus == ReadingStatus.Completed)
+                series.CompletedAt = now;
             var createdSeries = await _seriesRepository.AddAsync(series);
 
             // Tạo Book record cho mỗi tập đã đánh dấu là có
@@ -61,10 +70,17 @@ namespace LibraryManagement.Services.Implementations
                     VolumeNumber = volumeNumber,
                     Edition = BookEdition.Standard,
                     ReadingStatus = ReadingStatus.NotStarted,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
+                    PurchaseDate = now,
+                    CreatedAt = now,
+                    UpdatedAt = now
                 };
                 await _bookRepository.AddAsync(book);
+            }
+
+            if (dto.Price is > 0)
+            {
+                _context.Expenses.Add(new Expense { Amount = dto.Price.Value, SpentAt = now, SeriesId = createdSeries.Id });
+                await _context.SaveChangesAsync();
             }
 
             return await GetSeriesByIdAsync(createdSeries.Id);
@@ -83,10 +99,15 @@ namespace LibraryManagement.Services.Implementations
 
             if (existingBook != null)
             {
+                // Khoản chi gắn với tập này (nếu có) được xoá theo nhờ khoá ngoại cascade
                 await _bookRepository.DeleteAsync(existingBook);
             }
             else
             {
+                if (dto.Price is < 0)
+                    throw new BadRequestException("Giá tiền không được âm");
+
+                var now = DateTime.UtcNow;
                 var firstBook = series.Books.FirstOrDefault();
                 var categoryId = series.CategoryId ?? firstBook?.CategoryId ?? 1;
                 var book = new Book
@@ -100,10 +121,17 @@ namespace LibraryManagement.Services.Implementations
                     VolumeNumber = dto.VolumeNumber,
                     Edition = dto.Edition,
                     ReadingStatus = ReadingStatus.NotStarted,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
+                    PurchaseDate = now,
+                    CreatedAt = now,
+                    UpdatedAt = now
                 };
-                await _bookRepository.AddAsync(book);
+                var createdBook = await _bookRepository.AddAsync(book);
+
+                if (dto.Price is > 0)
+                {
+                    _context.Expenses.Add(new Expense { Amount = dto.Price.Value, SpentAt = now, SeriesId = seriesId, BookId = createdBook.Id });
+                    await _context.SaveChangesAsync();
+                }
             }
         }
 
@@ -114,7 +142,15 @@ namespace LibraryManagement.Services.Implementations
             if (series == null)
                 throw new NotFoundException($"Không tìm thấy bộ sách với ID {id}");
 
+            var wasCompleted = series.ReadingStatus == ReadingStatus.Completed;
             _mapper.Map(dto, series);
+
+            // Ghi lại ngày đọc xong khi vừa chuyển sang "Đã đọc"; bỏ ngày đó khi chuyển về trạng thái khác
+            if (series.ReadingStatus == ReadingStatus.Completed && !wasCompleted)
+                series.CompletedAt = DateTime.UtcNow;
+            else if (series.ReadingStatus != ReadingStatus.Completed)
+                series.CompletedAt = null;
+
             await _seriesRepository.UpdateAsync(series);
         }
 

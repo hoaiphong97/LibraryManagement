@@ -14,6 +14,9 @@ namespace LibraryManagement.Models
         public int? CategoryId { get; set; }
         public ReadingStatus ReadingStatus { get; set; } = ReadingStatus.NotStarted;
 
+        /// <summary>Thời điểm bộ sách được đánh dấu "Đã đọc" (null nếu chưa, hoặc đã đọc từ trước khi có thống kê).</summary>
+        public DateTime? CompletedAt { get; set; }
+
         public Category? Category { get; set; }
         public ICollection<Book> Books { get; set; } = new List<Book>();
     }

@@ -52,6 +52,9 @@ namespace LibraryManagement.DTOs
         public int CategoryId { get; set; }
         public ReadingStatus ReadingStatus { get; set; } = ReadingStatus.NotStarted;
         public List<int> OwnedVolumeNumbers { get; set; } = new();
+
+        /// <summary>Tổng số tiền (đồng) đã chi cho các tập đã có khi tạo bộ; bỏ trống nếu không ghi.</summary>
+        public long? Price { get; set; }
     }
 
     public class UpdateSeriesDto
@@ -73,5 +76,8 @@ namespace LibraryManagement.DTOs
     {
         public int VolumeNumber { get; set; }
         public BookEdition Edition { get; set; } = BookEdition.Standard;
+
+        /// <summary>Giá tiền (đồng) của tập vừa thêm; chỉ dùng khi đánh dấu "đã có".</summary>
+        public long? Price { get; set; }
     }
 }
